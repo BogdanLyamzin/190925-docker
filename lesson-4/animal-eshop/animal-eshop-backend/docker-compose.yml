@@ -1,0 +1,39 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      DATABASE_HOST: database
+      DATABASE_DIALECT: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: animal_eshop_database
+      DATABASE_USER: animal_eshop_database_user
+      DATABASE_PASSWORD: knLVaNee4UUVWHraOHaQjjXCA2UvsCKc
+      JWT_SECRET: PwYQZb6lhRtxWKAMCeeszTUhQ4vl9m9b
+    depends_on:
+     database:
+      condition: service_healthy
+
+  database:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: animal_eshop_database
+      POSTGRES_USER: animal_eshop_database_user
+      POSTGRES_PASSWORD: knLVaNee4UUVWHraOHaQjjXCA2UvsCKc
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U animal_eshop_database_user -d animal_eshop_database"]
+      timeout: 5s
+      retries: 5
+      interval: 5s
+      start_period: 10s
+
+volumes:
+  postgres_data:
