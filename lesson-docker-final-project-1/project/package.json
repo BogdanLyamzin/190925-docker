@@ -1,0 +1,15 @@
+{
+  "name": "instagram-final-project",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Instagram-like social app with React, Redux Toolkit, Express, MongoDB and Socket.IO.",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "build:server": "npm --prefix server run build",
+    "build:client": "npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "start": "npm --prefix server run start"
+  }
+}
