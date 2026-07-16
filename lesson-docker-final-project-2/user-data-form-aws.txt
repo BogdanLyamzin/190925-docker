@@ -1,0 +1,57 @@
+#!/bin/bash
+set -euxo pipefail
+
+exec > >(tee /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
+
+dnf update -y
+dnf install -y docker git openssl
+
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+fallocate -l 2G /swapfile
+chmod 600 /swapfile
+mkswap /swapfile
+swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+ARCH="$(uname -m)"
+
+if [ "$ARCH" = "x86_64" ]; then
+  COMPOSE_ARCH="x86_64"
+elif [ "$ARCH" = "aarch64" ]; then
+  COMPOSE_ARCH="aarch64"
+else
+  echo "Unsupported architecture: $ARCH"
+  exit 1
+fi
+
+curl -SL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-${COMPOSE_ARCH}" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+APP_DIR="/opt/instagram-clone"
+
+git clone https://github.com/BogdanLyamzin/project.git "$APP_DIR"
+cd "$APP_DIR"
+
+TOKEN="$(curl -X PUT 'http://169.254.169.254/latest/api/token' \
+  -H 'X-aws-ec2-metadata-token-ttl-seconds: 21600')"
+
+PUBLIC_IP="$(curl -H "X-aws-ec2-metadata-token: $TOKEN" \
+  'http://169.254.169.254/latest/meta-data/public-ipv4')"
+
+JWT_SECRET="$(openssl rand -hex 32)"
+
+cat > .env <<EOF
+CLIENT_URL=http://${PUBLIC_IP}:3000
+VITE_BACKEND_URL=http://${PUBLIC_IP}:5000
+MONGO_DATABASE=instagram_clone
+MONGO_URI=mongodb://mongo:27017/instagram_clone
+JWT_SECRET=${JWT_SECRET}
+EOF
+
+docker compose up --build -d --remove-orphans
+
